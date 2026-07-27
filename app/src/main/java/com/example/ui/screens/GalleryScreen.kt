@@ -55,7 +55,7 @@ fun GalleryScreen(
     var filterType by remember { mutableStateOf("All") }
     var searchQuery by remember { mutableStateOf("") }
 
-    val filterOptions = listOf("All", "Images", "Videos", "Logos", "Favorites")
+    val filterOptions = listOf("All", "Images", "Logos", "Favorites")
 
     val displayedCreations = remember(allCreations, favoriteCreations, filterType, searchQuery) {
         val baseList = when (filterType.uppercase()) {

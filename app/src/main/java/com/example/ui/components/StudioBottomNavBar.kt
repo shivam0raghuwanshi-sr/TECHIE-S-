@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -45,15 +46,14 @@ fun StudioBottomNavBar(
 ) {
     val items = listOf(
         NavTabItem("Images", Icons.Filled.Image, Icons.Outlined.Image, "nav_tab_images"),
-        NavTabItem("Videos", Icons.Filled.Movie, Icons.Outlined.Movie, "nav_tab_videos"),
         NavTabItem("Logos", Icons.Filled.Brush, Icons.Filled.Brush, "nav_tab_logos"),
         NavTabItem("Library", Icons.Filled.FolderSpecial, Icons.Outlined.FolderSpecial, "nav_tab_library"),
         NavTabItem("Inspiration", Icons.Filled.Lightbulb, Icons.Outlined.Lightbulb, "nav_tab_inspiration")
     )
 
     NavigationBar(
-        containerColor = StudioSurfaceHeader,
-        contentColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("bottom_navigation_bar")
@@ -77,14 +77,15 @@ fun StudioBottomNavBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = StudioRosePink,
-                    indicatorColor = StudioIndigoPrimary,
-                    unselectedIconColor = Color.Gray,
-                    unselectedTextColor = Color.Gray
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = Modifier.testTag(item.testTag)
             )
         }
     }
 }
+

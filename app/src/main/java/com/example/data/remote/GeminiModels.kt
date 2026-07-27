@@ -23,7 +23,7 @@ data class Part(
 
 @JsonClass(generateAdapter = true)
 data class InlineData(
-    @Json(name = "mime_type") val mimeType: String,
+    @field:Json(name = "mime_type") val mimeType: String,
     val data: String
 )
 

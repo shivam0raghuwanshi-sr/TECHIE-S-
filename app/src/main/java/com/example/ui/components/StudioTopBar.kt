@@ -15,10 +15,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,11 +50,13 @@ fun StudioTopBar(
     modifier: Modifier = Modifier,
     activeTabName: String = "Image Studio",
     user: UserAccount = UserAccount(),
+    isDarkTheme: Boolean = true,
+    onToggleTheme: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
     onOpenAuth: () -> Unit = {}
 ) {
     Surface(
-        color = StudioSurfaceHeader,
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 4.dp,
         modifier = modifier.fillMaxWidth().statusBarsPadding()
     ) {
@@ -91,10 +96,10 @@ fun StudioTopBar(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Techie's",
+                            text = "Techies Studio",
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
@@ -112,30 +117,47 @@ fun StudioTopBar(
                     Text(
                         text = activeTabName,
                         fontSize = 11.sp,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                 }
             }
 
-            // Header Quick Actions: History + User Auth Avatar Profile
+            // Header Quick Actions: Theme Toggle + History + User Auth Avatar Profile
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Theme Switcher Button (Light / Dark Mode Toggle)
+                IconButton(
+                    onClick = onToggleTheme,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .testTag("theme_switcher_button")
+                ) {
+                    Icon(
+                        imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                        contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                        tint = if (isDarkTheme) Color(0xFFFACC15) else Color(0xFF6366F1),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
                 // History Quick Access Button
                 IconButton(
                     onClick = onOpenHistory,
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1E1B4B))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .testTag("top_bar_history_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = "Creation History",
-                        tint = StudioCyanAccent,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -143,8 +165,8 @@ fun StudioTopBar(
                 // Profile / Login Avatar Button
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF1E1B4B),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, StudioIndigoPrimary.copy(alpha = 0.6f)),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .clickable { onOpenAuth() }
@@ -178,13 +200,13 @@ fun StudioTopBar(
                                 text = "PRO",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StudioCyanAccent
+                                color = MaterialTheme.colorScheme.primary
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = "Sign In",
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -192,7 +214,7 @@ fun StudioTopBar(
                                 text = "Sign In",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -201,3 +223,4 @@ fun StudioTopBar(
         }
     }
 }
+

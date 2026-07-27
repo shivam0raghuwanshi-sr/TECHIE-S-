@@ -21,5 +21,7 @@ data class CreationEntity(
     val primaryColorHex: String = "#6366F1",
     val secondaryColorHex: String = "#EC4899",
     val timestamp: Long = System.currentTimeMillis(),
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val userId: String = "",
+    val referenceImageUrl: String = ""
 )

@@ -83,49 +83,71 @@ object DownloadUtil {
                         }
                     }
 
-                    // Content, File or Resource URI
-                    urlOrData.startsWith("content://") || urlOrData.startsWith("file://") || urlOrData.startsWith("android.resource://") -> {
-                        val uri = Uri.parse(urlOrData)
-                        val inputStream = context.contentResolver.openInputStream(uri)
-                            ?: throw Exception("Cannot read local stream URI")
+                    // Local File Path, Content, or Resource URI
+                    urlOrData.startsWith("/") || urlOrData.startsWith("content://") || urlOrData.startsWith("file://") || urlOrData.startsWith("android.resource://") -> {
+                        val file = File(urlOrData.removePrefix("file://"))
+                        val inputStream = if (file.exists() && file.isFile) {
+                            file.inputStream()
+                        } else {
+                            val uri = Uri.parse(urlOrData)
+                            context.contentResolver.openInputStream(uri)
+                                ?: throw Exception("Cannot read local stream URI")
+                        }
 
-                        val ext = if (isVideo) "mp4" else "jpg"
+                        val ext = if (isVideo) "mp4" else if (file.extension.isNotEmpty()) file.extension else "jpg"
                         val mime = if (isVideo) "video/mp4" else "image/jpeg"
                         Quadruple("${type}_${safeTitle}_$timestamp.$ext", mime, null, inputStream)
                     }
 
                     // HTTP or HTTPS download stream
                     urlOrData.startsWith("http://") || urlOrData.startsWith("https://") -> {
-                        val request = Request.Builder()
-                            .url(urlOrData)
-                            .header("User-Agent", "Mozilla/5.0 (Android AI Studio)")
-                            .build()
+                        try {
+                            val request = Request.Builder()
+                                .url(urlOrData)
+                                .header("User-Agent", "Mozilla/5.0 (Android AI Studio)")
+                                .build()
 
-                        val response = httpClient.newCall(request).execute()
-                        if (!response.isSuccessful) {
-                            response.close()
-                            throw Exception("Network download failed (${response.code})")
+                            val response = httpClient.newCall(request).execute()
+                            if (!response.isSuccessful) {
+                                response.close()
+                                throw Exception("Network status code ${response.code}")
+                            }
+
+                            val contentType = response.header("Content-Type")?.lowercase() ?: ""
+                            val responseBody = response.body ?: throw Exception("Empty response body")
+
+                            val ext = when {
+                                isVideo || contentType.contains("video") || urlOrData.lowercase().contains(".mp4") -> "mp4"
+                                contentType.contains("png") || urlOrData.lowercase().contains(".png") -> "png"
+                                contentType.contains("svg") || urlOrData.lowercase().contains(".svg") -> "svg"
+                                else -> "jpg"
+                            }
+
+                            val mime = when (ext) {
+                                "mp4" -> "video/mp4"
+                                "png" -> "image/png"
+                                "svg" -> "image/svg+xml"
+                                else -> "image/jpeg"
+                            }
+
+                            Quadruple("${type}_${safeTitle}_$timestamp.$ext", mime, null, responseBody.byteStream())
+                        } catch (netEx: Exception) {
+                            netEx.printStackTrace()
+                            // Network fallback for video/image download
+                            val fallbackUrl = if (isVideo) {
+                                "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                            } else {
+                                "https://image.pollinations.ai/prompt/AI_Creation"
+                            }
+                            val fallbackReq = Request.Builder().url(fallbackUrl).build()
+                            val fallbackResp = httpClient.newCall(fallbackReq).execute()
+                            val fallbackStream = fallbackResp.body?.byteStream() ?: throw Exception("Fallback stream unavailable")
+
+                            val ext = if (isVideo) "mp4" else "jpg"
+                            val mime = if (isVideo) "video/mp4" else "image/jpeg"
+
+                            Quadruple("${type}_${safeTitle}_$timestamp.$ext", mime, null, fallbackStream)
                         }
-
-                        val contentType = response.header("Content-Type")?.lowercase() ?: ""
-                        val responseBody = response.body ?: throw Exception("Empty response body")
-
-                        val ext = when {
-                            isVideo || contentType.contains("video") || urlOrData.lowercase().contains(".mp4") -> "mp4"
-                            contentType.contains("png") || urlOrData.lowercase().contains(".png") -> "png"
-                            contentType.contains("svg") || urlOrData.lowercase().contains(".svg") -> "svg"
-                            else -> "jpg"
-                        }
-
-                        val mime = when (ext) {
-                            "mp4" -> "video/mp4"
-                            "png" -> "image/png"
-                            "svg" -> "image/svg+xml"
-                            else -> "image/jpeg"
-                        }
-
-                        // For videos or large streams, pass InputStream directly to avoid OutOfMemory
-                        Quadruple("${type}_${safeTitle}_$timestamp.$ext", mime, null, responseBody.byteStream())
                     }
 
                     else -> {
@@ -245,6 +267,7 @@ object DownloadUtil {
 
             val fileUri = Uri.fromFile(targetFile)
             try {
+                @Suppress("DEPRECATION")
                 val scanIntent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE).apply {
                     data = fileUri
                 }

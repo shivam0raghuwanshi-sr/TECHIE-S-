@@ -86,9 +86,11 @@ fun LogoStudioScreen(
     val secondaryHex by viewModel.secondaryColorHex.collectAsState()
     val accentHex by viewModel.accentColorHex.collectAsState()
     val isGenerating by viewModel.isLogoGenerating.collectAsState()
+    val progress by viewModel.logoGenerationProgress.collectAsState()
+    val logoStage by viewModel.logoGenerationStage.collectAsState()
     val lastGeneratedLogo by viewModel.lastGeneratedLogo.collectAsState()
 
-    val styles = listOf("Geometric", "Minimalist", "Emblem", "Monogram", "Tech", "Luxury")
+    val logoStyles = listOf("Geometric", "Minimalist", "Emblem", "Monogram", "Tech", "Luxury")
     val industries = listOf("Tech", "Coffee & Cafe", "Fitness", "Fashion", "Gaming", "Real Estate", "Medical", "Studio")
 
     val palettes = listOf(
@@ -202,10 +204,10 @@ fun LogoStudioScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Vector Logo Style
+        // Vector Logo Architecture Style
         StyleChipGroup(
-            title = "Vector Logo Architecture",
-            options = styles,
+            title = "Vector Logo Architecture Style",
+            options = logoStyles,
             selectedOption = logoStyle,
             onOptionSelected = { viewModel.selectedLogoStyle.value = it },
             testTagPrefix = "logo_style_"
@@ -299,6 +301,19 @@ fun LogoStudioScreen(
                     Text("Generate Vector Brand Logo", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
+        }
+
+        // Skeleton preview card during vector logo generation
+        if (isGenerating) {
+            Spacer(modifier = Modifier.height(16.dp))
+            com.example.ui.components.GenerationSkeletonCard(
+                title = "Synthesizing Vector Logo",
+                stageText = logoStage,
+                progress = progress,
+                aspectRatioString = "1:1",
+                type = "LOGO",
+                promptHint = "$brandName ($slogan)"
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))

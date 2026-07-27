@@ -62,8 +62,8 @@ fun InspirationScreen(
     val prompts = listOf(
         InspirationPrompt("IMAGE", "Cyberpunk Samurai", "Cyberpunk Ronin samurai with glowing katana standing on a glass balcony overlooking neon futuristic Tokyo at midnight", "Cyberpunk"),
         InspirationPrompt("IMAGE", "Celestial Galaxy Cat", "Whimsical kitten sitting inside a cosmic crystal globe floating through starry nebula clouds", "3D Render"),
-        InspirationPrompt("VIDEO", "Futuristic Drone City", "FPV drone cinematic flyover through a glowing futuristic metropolis with flying vehicle traffic", "Cinematic"),
-        InspirationPrompt("VIDEO", "Quantum Portal Loop", "Smooth camera zoom into a mesmerizing iridescent holographic wormhole portal in space", "Sci-Fi"),
+        InspirationPrompt("IMAGE", "Surreal Floating Islands", "Ethereal floating islands with cascading waterfalls into a pastel sunset sky", "Surrealism"),
+        InspirationPrompt("IMAGE", "Retro Synthwave Sports Car", "Neon-lit sports car speeding along a digital grid highway during a purple sunset", "Synthwave"),
         InspirationPrompt("LOGO", "AURA SYNTHETICS", "AURA", "Minimalist geometric emblem for a bio-tech lab", "AURA", "BIO LABS"),
         InspirationPrompt("LOGO", "PULSE GAMING", "PULSE", "Cyberpunk neon esports mascot shield logo", "PULSE", "ESPORTS STUDIO")
     )
@@ -106,15 +106,14 @@ fun InspirationScreen(
                                 viewModel.selectedImageStyle.value = randomPrompt.style
                                 viewModel.setSelectedTab(0)
                             }
-                            "VIDEO" -> {
-                                viewModel.videoPrompt.value = randomPrompt.prompt
-                                viewModel.selectedVideoStyle.value = randomPrompt.style
-                                viewModel.setSelectedTab(1)
-                            }
                             "LOGO" -> {
                                 viewModel.brandName.value = randomPrompt.brandName
                                 viewModel.brandSlogan.value = randomPrompt.brandSlogan
-                                viewModel.setSelectedTab(2)
+                                viewModel.setSelectedTab(1)
+                            }
+                            else -> {
+                                viewModel.imagePrompt.value = randomPrompt.prompt
+                                viewModel.setSelectedTab(0)
                             }
                         }
                     },
@@ -163,15 +162,14 @@ fun InspirationScreen(
                                 viewModel.selectedImageStyle.value = item.style
                                 viewModel.setSelectedTab(0)
                             }
-                            "VIDEO" -> {
-                                viewModel.videoPrompt.value = item.prompt
-                                viewModel.selectedVideoStyle.value = item.style
-                                viewModel.setSelectedTab(1)
-                            }
                             "LOGO" -> {
                                 viewModel.brandName.value = item.brandName
                                 viewModel.brandSlogan.value = item.brandSlogan
-                                viewModel.setSelectedTab(2)
+                                viewModel.setSelectedTab(1)
+                            }
+                            else -> {
+                                viewModel.imagePrompt.value = item.prompt
+                                viewModel.setSelectedTab(0)
                             }
                         }
                     }

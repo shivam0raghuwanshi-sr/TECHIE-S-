@@ -17,26 +17,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.example.ui.components.AuthDialog
 import com.example.ui.components.CreationDetailDialog
+import com.example.ui.components.SplashScreen
 import com.example.ui.components.StudioBottomNavBar
 import com.example.ui.components.StudioTopBar
 import com.example.ui.screens.GalleryScreen
 import com.example.ui.screens.ImageStudioScreen
 import com.example.ui.screens.InspirationScreen
 import com.example.ui.screens.LogoStudioScreen
-import com.example.ui.screens.VideoStudioScreen
 import com.example.ui.theme.OmniStudioTheme
-import com.example.ui.theme.StudioBackground
 import com.example.ui.viewmodel.StudioViewModel
+
+import androidx.compose.material3.MaterialTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            OmniStudioTheme {
-                StudioApp()
+            val viewModel: StudioViewModel = viewModel()
+            val isDarkTheme by viewModel.isDarkTheme.collectAsState()
+            OmniStudioTheme(darkTheme = isDarkTheme) {
+                StudioApp(viewModel = viewModel)
             }
         }
     }
@@ -46,7 +51,17 @@ class MainActivity : ComponentActivity() {
 fun StudioApp(
     viewModel: StudioViewModel = viewModel()
 ) {
+    var showSplash by remember { mutableStateOf(true) }
+
+    if (showSplash) {
+        SplashScreen(
+            onSplashFinished = { showSplash = false }
+        )
+        return
+    }
+
     val selectedTab by viewModel.selectedTab.collectAsState()
+    val isDarkTheme by viewModel.isDarkTheme.collectAsState()
     val snackbarMsg by viewModel.snackbarMessage.collectAsState()
     val selectedDetail by viewModel.selectedCreationDetail.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
@@ -62,9 +77,8 @@ fun StudioApp(
 
     val activeTabName = when (selectedTab) {
         0 -> "AI Image Studio"
-        1 -> "Veo Video Studio"
-        2 -> "Vector Logo Studio"
-        3 -> "Creation Library"
+        1 -> "Vector Logo Studio"
+        2 -> "Creation Library"
         else -> "Prompt Inspiration"
     }
 
@@ -73,7 +87,9 @@ fun StudioApp(
             StudioTopBar(
                 activeTabName = activeTabName,
                 user = currentUser,
-                onOpenHistory = { viewModel.setSelectedTab(3) },
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = { viewModel.toggleTheme() },
+                onOpenHistory = { viewModel.setSelectedTab(2) },
                 onOpenAuth = { viewModel.openAuthDialog() }
             )
         },
@@ -86,9 +102,10 @@ fun StudioApp(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
-        containerColor = StudioBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -96,10 +113,9 @@ fun StudioApp(
         ) {
             when (selectedTab) {
                 0 -> ImageStudioScreen(viewModel = viewModel)
-                1 -> VideoStudioScreen(viewModel = viewModel)
-                2 -> LogoStudioScreen(viewModel = viewModel)
-                3 -> GalleryScreen(viewModel = viewModel)
-                4 -> InspirationScreen(viewModel = viewModel)
+                1 -> LogoStudioScreen(viewModel = viewModel)
+                2 -> GalleryScreen(viewModel = viewModel)
+                3 -> InspirationScreen(viewModel = viewModel)
             }
         }
 
@@ -122,7 +138,7 @@ fun StudioApp(
                 onLogin = { email, pass -> viewModel.login(email, pass) },
                 onSignUp = { name, email, pass -> viewModel.signUp(name, email, pass) },
                 onLogout = { viewModel.logout() },
-                onOpenHistory = { viewModel.setSelectedTab(3) }
+                onOpenHistory = { viewModel.setSelectedTab(2) }
             )
         }
     }

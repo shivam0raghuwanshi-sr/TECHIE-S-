@@ -57,19 +57,15 @@ fun VideoStudioScreen(
 ) {
     val context = LocalContext.current
     val prompt by viewModel.videoPrompt.collectAsState()
-    val selectedStyle by viewModel.selectedVideoStyle.collectAsState()
     val selectedRatio by viewModel.selectedVideoRatio.collectAsState()
     val selectedResolution by viewModel.selectedVideoResolution.collectAsState()
-    val selectedMotionStyle by viewModel.selectedMotionStyle.collectAsState()
     val isGenerating by viewModel.isVideoGenerating.collectAsState()
     val stageText by viewModel.videoGenerationStage.collectAsState()
     val progress by viewModel.videoGenerationProgress.collectAsState()
     val lastGeneratedVideo by viewModel.lastGeneratedVideo.collectAsState()
 
-    val styles = listOf("Cinematic", "Photorealistic", "Anime", "Sci-Fi", "Drone Footage")
-    val ratios = listOf("16:9", "9:16", "1:1")
+    val ratios = listOf("16:9", "9:16")
     val resolutions = listOf("1080p", "720p")
-    val motionStyles = listOf("Drone Flyover", "Cinematic Pan", "Orbiting Shot", "Zoom In", "Slow Motion")
 
     Column(
         modifier = modifier
@@ -135,28 +131,6 @@ fun VideoStudioScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Motion Style Preset
-        StyleChipGroup(
-            title = "Camera Motion Preset",
-            options = motionStyles,
-            selectedOption = selectedMotionStyle,
-            onOptionSelected = { viewModel.selectedMotionStyle.value = it },
-            testTagPrefix = "motion_style_"
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Video Style Preset
-        StyleChipGroup(
-            title = "Visual Aesthetic",
-            options = styles,
-            selectedOption = selectedStyle,
-            onOptionSelected = { viewModel.selectedVideoStyle.value = it },
-            testTagPrefix = "video_style_"
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
         // Aspect Ratio
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -221,42 +195,17 @@ fun VideoStudioScreen(
             }
         }
 
-        // Real-time stage monitor during generation
+        // Skeleton video preview card during Veo video synthesis
         if (isGenerating) {
             Spacer(modifier = Modifier.height(16.dp))
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = StudioSurfaceVariant),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stageText.ifBlank { "Processing..." },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = StudioCyanAccent
-                        )
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        color = StudioCyanAccent,
-                        trackColor = Color.DarkGray,
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
-                    )
-                }
-            }
+            com.example.ui.components.GenerationSkeletonCard(
+                title = "Synthesizing Veo 3.1 Video",
+                stageText = stageText,
+                progress = progress,
+                aspectRatioString = selectedRatio,
+                type = "VIDEO",
+                promptHint = prompt
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -276,7 +225,6 @@ fun VideoStudioScreen(
                 posterUrl = creation.imageUrl,
                 videoUrl = creation.videoUrl,
                 aspectRatioString = creation.aspectRatio,
-                motionStyle = selectedMotionStyle,
                 resolution = selectedResolution,
                 onExportVideo = {
                     DownloadUtil.downloadAndSave(

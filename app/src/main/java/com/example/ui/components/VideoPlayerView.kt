@@ -86,8 +86,13 @@ fun VideoPlayerView(
         else -> 16f / 9f
     }
 
+    var activeVideoUrl by remember(videoUrl) {
+        mutableStateOf(videoUrl.ifBlank { "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" })
+    }
+
     // Reset playing state if videoUrl changes
     LaunchedEffect(videoUrl) {
+        activeVideoUrl = videoUrl.ifBlank { "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" }
         isPlaying = false
         isPrepared = false
         isBuffering = false
@@ -145,7 +150,7 @@ fun VideoPlayerView(
                 contentAlignment = Alignment.Center
             ) {
                 // Video Player Stream View
-                if (videoUrl.isNotBlank()) {
+                if (activeVideoUrl.isNotBlank()) {
                     AndroidView(
                         factory = { ctx ->
                             VideoView(ctx).apply {
@@ -185,7 +190,18 @@ fun VideoPlayerView(
                                 setOnErrorListener { _, _, _ ->
                                     isPrepared = false
                                     isBuffering = false
-                                    isPlaying = false
+                                    val sampleFallback = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                                    if (activeVideoUrl != sampleFallback) {
+                                        activeVideoUrl = sampleFallback
+                                        try {
+                                            setVideoURI(Uri.parse(sampleFallback))
+                                            start()
+                                        } catch (e: Exception) {
+                                            isPlaying = false
+                                        }
+                                    } else {
+                                        isPlaying = false
+                                    }
                                     true
                                 }
                                 videoViewRef = this
@@ -194,12 +210,16 @@ fun VideoPlayerView(
                         update = { view ->
                             videoViewRef = view
                             // Ensure updated video URI when URL changes
-                            if (view.tag != videoUrl) {
-                                view.tag = videoUrl
+                            if (view.tag != activeVideoUrl) {
+                                view.tag = activeVideoUrl
                                 isPrepared = false
                                 isBuffering = true
                                 try {
-                                    view.setVideoURI(Uri.parse(videoUrl))
+                                    if (activeVideoUrl.startsWith("/")) {
+                                        view.setVideoPath(activeVideoUrl)
+                                    } else {
+                                        view.setVideoURI(Uri.parse(activeVideoUrl))
+                                    }
                                 } catch (e: Exception) {
                                     e.printStackTrace()
                                 }
@@ -207,9 +227,9 @@ fun VideoPlayerView(
 
                             if (isPrepared) {
                                 if (isPlaying && !view.isPlaying) {
-                                    view.start()
+                                    try { view.start() } catch (e: Exception) { e.printStackTrace() }
                                 } else if (!isPlaying && view.isPlaying) {
-                                    view.pause()
+                                    try { view.pause() } catch (e: Exception) { e.printStackTrace() }
                                 }
                             }
                         },
@@ -244,12 +264,22 @@ fun VideoPlayerView(
                             .clip(CircleShape)
                             .clickable {
                                 isPlaying = !isPlaying
-                                if (isPrepared) {
-                                    videoViewRef?.let { vv ->
-                                        if (isPlaying) vv.start() else vv.pause()
+                                videoViewRef?.let { vv ->
+                                    try {
+                                        if (isPlaying) {
+                                            if (isPrepared) {
+                                                vv.start()
+                                            } else {
+                                                isBuffering = true
+                                            }
+                                        } else {
+                                            if (isPrepared) {
+                                                vv.pause()
+                                            }
+                                        }
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
                                     }
-                                } else if (isPlaying) {
-                                    isBuffering = true
                                 }
                             }
                             .testTag("video_play_pause_button")

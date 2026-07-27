@@ -15,6 +15,7 @@ import com.example.data.remote.GenerateContentRequest
 import com.example.data.remote.GenerateVideosRequest
 import com.example.data.remote.GenerationConfig
 import com.example.data.remote.ImageConfig
+import com.example.data.remote.InlineData
 import com.example.data.remote.Part
 import com.example.data.remote.RetrofitClient
 import com.example.data.remote.VeoConfig
@@ -68,22 +69,44 @@ class CreationRepository(
     }
 
     /**
-     * AI Text-to-Image Generation
+     * AI Text-to-Image Generation & Image Editing / Transformation
      */
     suspend fun generateImage(
         prompt: String,
         style: String,
         aspectRatio: String,
-        isHighQuality: Boolean = false
+        isHighQuality: Boolean = false,
+        referenceImageBase64: String? = null,
+        editMode: String? = null
     ): Result<CreationEntity> = withContext(Dispatchers.IO) {
         val apiKey = RetrofitClient.getApiKey()
-        val styledPrompt = formatImagePrompt(prompt, style)
+        
+        val modeLabel = editMode ?: "Edit"
+        val fullPrompt = if (!referenceImageBase64.isNullOrBlank()) {
+            "[$modeLabel Mode: Transform reference image] $prompt"
+        } else {
+            prompt
+        }
+        val styledPrompt = formatImagePrompt(fullPrompt, style)
 
         // Attempt Gemini API if key is set
         try {
             if (apiKey.isNotBlank() && apiKey != "MY_GEMINI_API_KEY") {
+                val partsList = mutableListOf<Part>()
+                partsList.add(Part(text = styledPrompt))
+
+                if (!referenceImageBase64.isNullOrBlank()) {
+                    val rawBase64 = if (referenceImageBase64.contains(",")) {
+                        referenceImageBase64.substringAfter(",")
+                    } else {
+                        referenceImageBase64
+                    }
+                    val mimeType = if (referenceImageBase64.contains("data:image/png")) "image/png" else "image/jpeg"
+                    partsList.add(Part(inlineData = InlineData(mimeType = mimeType, data = rawBase64)))
+                }
+
                 val request = GenerateContentRequest(
-                    contents = listOf(Content(parts = listOf(Part(text = styledPrompt)))),
+                    contents = listOf(Content(parts = partsList)),
                     generationConfig = GenerationConfig(
                         responseModalities = listOf("TEXT", "IMAGE"),
                         imageConfig = ImageConfig(aspectRatio = aspectRatio, imageSize = if (isHighQuality) "2K" else "1K")
@@ -104,12 +127,13 @@ class CreationRepository(
 
                     val entity = CreationEntity(
                         type = "IMAGE",
-                        prompt = prompt,
+                        prompt = fullPrompt,
                         title = prompt.take(30) + if (prompt.length > 30) "..." else "",
-                        subtitle = "$style • $aspectRatio",
+                        subtitle = if (!referenceImageBase64.isNullOrBlank()) "$modeLabel • $style • $aspectRatio" else "$style • $aspectRatio",
                         style = style,
                         aspectRatio = aspectRatio,
-                        imageUrl = imageUrl
+                        imageUrl = imageUrl,
+                        referenceImageUrl = referenceImageBase64 ?: ""
                     )
                     val id = creationDao.insertCreation(entity)
                     return@withContext Result.success(entity.copy(id = id))
@@ -136,12 +160,13 @@ class CreationRepository(
 
         val entity = CreationEntity(
             type = "IMAGE",
-            prompt = prompt,
+            prompt = fullPrompt,
             title = prompt.take(30) + if (prompt.length > 30) "..." else "",
-            subtitle = "$style • $aspectRatio",
+            subtitle = if (!referenceImageBase64.isNullOrBlank()) "$modeLabel • $style • $aspectRatio" else "$style • $aspectRatio",
             style = style,
             aspectRatio = aspectRatio,
-            imageUrl = finalImageUrl
+            imageUrl = finalImageUrl,
+            referenceImageUrl = referenceImageBase64 ?: ""
         )
         val id = creationDao.insertCreation(entity)
         Result.success(entity.copy(id = id))
@@ -195,11 +220,6 @@ class CreationRepository(
             "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
             "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
         )
-        if (videoUrl.isBlank()) {
-            val idx = kotlin.math.abs(prompt.hashCode()) % sampleVideos.size
-            videoUrl = sampleVideos[idx]
-        }
-
         // Real AI generated video poster preview frame
         val encodedPrompt = java.net.URLEncoder.encode("$videoPrompt, cinema poster shot", "UTF-8")
         val seed = kotlin.random.Random.nextInt(1000, 999999)
@@ -207,6 +227,24 @@ class CreationRepository(
 
         val downloadedPoster = downloadImageAsBase64(posterPollinationsUrl)
         val posterImageUrl = downloadedPoster ?: posterPollinationsUrl
+
+        // If direct remote Veo video stream is blank, generate a real custom MP4 video file on-device
+        if (videoUrl.isBlank()) {
+            val localMp4Path = com.example.util.LocalVideoEncoder.createCinematicVideo(
+                context = context,
+                prompt = prompt,
+                style = style,
+                motionStyle = motionStyle,
+                aspectRatio = aspectRatio,
+                posterImageUrl = posterImageUrl
+            )
+            if (localMp4Path.isNotBlank()) {
+                videoUrl = localMp4Path
+            } else {
+                val idx = kotlin.math.abs(prompt.hashCode()) % sampleVideos.size
+                videoUrl = sampleVideos[idx]
+            }
+        }
 
         val entity = CreationEntity(
             type = "VIDEO",

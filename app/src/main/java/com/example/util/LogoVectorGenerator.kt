@@ -137,9 +137,97 @@ object LogoVectorGenerator {
         val centerX = width / 2f
         val centerY = height * 0.38f
 
-        // Symbol
-        canvas.drawCircle(centerX, centerY, 180f, primaryPaint)
-        canvas.drawCircle(centerX, centerY, 210f, accentPaint)
+        val pColor = try { Color.parseColor(spec.primaryColorHex) } catch (e: Exception) { Color.parseColor("#6366F1") }
+        val sColor = try { Color.parseColor(spec.secondaryColorHex) } catch (e: Exception) { Color.parseColor("#EC4899") }
+        val aColor = try { Color.parseColor(spec.accentColorHex) } catch (e: Exception) { Color.parseColor("#38BDF8") }
+
+        val name = spec.brandName.ifBlank { "BRAND" }
+        val firstChar = name.take(1).uppercase()
+        val secondChar = if (name.length > 1) name.substring(1, 2).uppercase() else ""
+
+        // Style specific symbol rendering on bitmap
+        when (spec.style) {
+            "Geometric" -> {
+                val polyPath = Path().apply {
+                    moveTo(centerX, centerY - 160f)
+                    lineTo(centerX + 180f, centerY + 120f)
+                    lineTo(centerX - 180f, centerY + 120f)
+                    close()
+                }
+                canvas.drawPath(polyPath, primaryPaint.apply { color = pColor })
+                canvas.drawCircle(centerX, centerY, 60f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sColor })
+                canvas.drawCircle(centerX, centerY, 110f, accentPaint.apply { color = aColor; strokeWidth = 12f })
+            }
+            "Emblem" -> {
+                val hexPath = Path().apply {
+                    moveTo(centerX, centerY - 170f)
+                    lineTo(centerX + 160f, centerY - 80f)
+                    lineTo(centerX + 160f, centerY + 90f)
+                    lineTo(centerX, centerY + 170f)
+                    lineTo(centerX - 160f, centerY + 90f)
+                    lineTo(centerX - 160f, centerY - 80f)
+                    close()
+                }
+                canvas.drawPath(hexPath, primaryPaint.apply { color = pColor })
+                val textInitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    textSize = 110f
+                    textAlign = Paint.Align.CENTER
+                    isFakeBoldText = true
+                }
+                canvas.drawText("$firstChar$secondChar", centerX, centerY + 38f, textInitPaint)
+            }
+            "Monogram" -> {
+                canvas.drawRoundRect(
+                    RectF(centerX - 150f, centerY - 150f, centerX + 150f, centerY + 150f),
+                    40f, 40f,
+                    primaryPaint.apply { color = pColor }
+                )
+                canvas.drawCircle(centerX, centerY, 130f, accentPaint.apply { color = aColor; strokeWidth = 10f })
+                val textInitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    textSize = 140f
+                    textAlign = Paint.Align.CENTER
+                    isFakeBoldText = true
+                }
+                canvas.drawText(firstChar, centerX, centerY + 48f, textInitPaint)
+            }
+            "Tech" -> {
+                canvas.drawCircle(centerX, centerY - 100f, 30f, primaryPaint.apply { color = aColor })
+                canvas.drawCircle(centerX - 140f, centerY + 100f, 30f, primaryPaint.apply { color = aColor })
+                canvas.drawCircle(centerX + 140f, centerY + 100f, 30f, primaryPaint.apply { color = aColor })
+                val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = pColor
+                    strokeWidth = 16f
+                    style = Paint.Style.STROKE
+                }
+                canvas.drawLine(centerX, centerY - 100f, centerX - 140f, centerY + 100f, linePaint)
+                canvas.drawLine(centerX, centerY - 100f, centerX + 140f, centerY + 100f, linePaint)
+                canvas.drawLine(centerX - 140f, centerY + 100f, centerX + 140f, centerY + 100f, linePaint)
+            }
+            "Luxury" -> {
+                val starPath = Path().apply {
+                    moveTo(centerX, centerY - 160f)
+                    lineTo(centerX + 40f, centerY - 50f)
+                    lineTo(centerX + 160f, centerY - 50f)
+                    lineTo(centerX + 70f, centerY + 20f)
+                    lineTo(centerX + 100f, centerY + 140f)
+                    lineTo(centerX, centerY + 70f)
+                    lineTo(centerX - 100f, centerY + 140f)
+                    lineTo(centerX - 70f, centerY + 20f)
+                    lineTo(centerX - 160f, centerY - 50f)
+                    lineTo(centerX - 40f, centerY - 50f)
+                    close()
+                }
+                canvas.drawPath(starPath, primaryPaint.apply { color = pColor })
+                canvas.drawCircle(centerX, centerY, 160f, accentPaint.apply { color = aColor; strokeWidth = 8f })
+            }
+            else -> /* Minimalist */ {
+                canvas.drawCircle(centerX, centerY, 150f, primaryPaint.apply { color = pColor })
+                canvas.drawCircle(centerX, centerY, 180f, accentPaint.apply { color = aColor; strokeWidth = 14f })
+                canvas.drawCircle(centerX, centerY, 60f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sColor })
+            }
+        }
 
         // Text
         val namePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -155,7 +243,6 @@ object LogoVectorGenerator {
             textAlign = Paint.Align.CENTER
         }
 
-        val name = spec.brandName.ifBlank { "BRAND" }
         canvas.drawText(name.uppercase(), centerX, height * 0.72f, namePaint)
 
         if (spec.slogan.isNotBlank()) {
